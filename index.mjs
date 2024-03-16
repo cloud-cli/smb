@@ -1,5 +1,5 @@
-import { readFileSync, writeFileSync } from 'fs';
-import { join } from 'path';
+import { readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import * as nt from 'node-smb-server/lib/ntlm.js';
 import SMBServer from 'node-smb-server/lib/smbserver.js';
 
@@ -9,11 +9,12 @@ const defaults = {
   extendedSecurity: true,
 };
 
-const manager = {
-  configPath: join(process.cwd(), 'config.json'),
+const configPath = join(process.cwd(), 'configuration', 'smb.json');
 
-  start() {
-    const config = manager.loadConfig();
+const manager = {
+  async start() {
+    const config = await manager.loadConfig();
+
     return new Promise((resolve, reject) => {
       if (manager.server) {
         manager.stop();
@@ -37,15 +38,15 @@ const manager = {
     }
   },
 
-  loadConfigFile() {
-    const config = JSON.parse(readFileSync(this.configPath).toString('utf-8'));
+  async loadConfigFile() {
+    const config = JSON.parse(await readFile(configPath, 'utf-8'));
     config.shares = config.shares || {};
     config.users = config.users || {};
     return { ...config, ...defaults };
   },
 
-  loadConfig() {
-    const config = this.loadConfigFile();
+  async loadConfig() {
+    const config = await this.loadConfigFile();
 
     Object.keys(config.shares).forEach((name) => {
       const share = config.shares[name];
@@ -55,27 +56,28 @@ const manager = {
     return config;
   },
 
-  saveConfig(config) {
-    return writeFileSync(this.configPath, JSON.stringify(config, null, 2));
+  async saveConfig(config) {
+    await writeFile(configPath, JSON.stringify(config, null, 2));
+    return true;
   },
 
-  addUser({ name, password }) {
+  async addUser({ name, password }) {
     const user = {
       [name]: this.createHash({ password }),
     };
 
-    const config = this.loadConfigFile();
+    const config = await this.loadConfigFile();
     Object.assign(config.users, user);
-    this.saveConfig(config);
+    return this.saveConfig(config);
   },
 
-  removeUser({ name }) {
-    const config = this.loadConfigFile();
+  async removeUser({ name }) {
+    const config = await this.loadConfigFile();
     delete config.users[name];
-    this.saveConfig(config);
+    return this.saveConfig(config);
   },
 
-  addShare({ name, path }) {
+  async addShare({ name, path }) {
     const share = {
       [name]: {
         backend: 'fs',
@@ -84,21 +86,21 @@ const manager = {
       },
     };
 
-    const config = this.loadConfigFile();
+    const config = await this.loadConfigFile();
     Object.assign(config.shares, share);
-    this.saveConfig(config);
+    return this.saveConfig(config);
   },
 
-  removeShare({ name }) {
-    const config = this.loadConfigFile();
+  async removeShare({ name }) {
+    const config = await this.loadConfigFile();
     delete config.shares[name];
-    this.saveConfig(config);
+    return this.saveConfig(config);
   },
 
-  configure({ host, port, domainName = 'USERS' }) {
-    const config = this.loadConfigFile();
+  async configure({ host, port, domainName = 'USERS' }) {
+    const config = await this.loadConfigFile();
     Object.assign(config, { host, port, domainName });
-    this.saveConfig(config);
+    return this.saveConfig(config);
   },
 
   createHash({ password }) {
