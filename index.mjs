@@ -2,6 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as nt from 'node-smb-server/lib/ntlm.js';
 import SMBServer from 'node-smb-server/lib/smbserver.js';
+import { init } from '@cloud-cli/cli';
 
 const defaults = {
   allowAnonymous: false,
@@ -25,7 +26,10 @@ const manager = {
       const server = new SMBServer(config, null);
 
       server.start(port, host, () => resolve(true));
-      server.on('error', reject);
+      server.on('error', (e) => {
+        console.log(e);
+        reject(e)
+      });
 
       manager.server = server;
     });
@@ -149,4 +153,8 @@ export default {
   configure(args) {
     return manager.configure(args);
   },
+
+  [init]() {
+    return manager.start();
+  }
 };

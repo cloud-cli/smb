@@ -8,6 +8,9 @@
   "dependencies": {
     "node-smb-server": "^0.10.0"
   },
+  "peerDependencies": {
+    "@cloud-cli/cli": "*"
+  },
   "scripts": {
     "build": "echo 'nothing to build'",
     "test": "echo true"
