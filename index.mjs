@@ -24,7 +24,7 @@ const manager = {
       const host = config.host || '0.0.0.0';
       const server = new SMBServer(config, null);
 
-      server.start(port, host, () => resolve());
+      server.start(port, host, () => resolve(true));
       server.on('error', reject);
 
       manager.server = server;
@@ -36,6 +36,7 @@ const manager = {
       manager.server.stop();
       manager.server = null;
     }
+    return true;
   },
 
   async loadConfigFile() {
@@ -50,7 +51,7 @@ const manager = {
 
     Object.keys(config.shares).forEach((name) => {
       const share = config.shares[name];
-      share.path = join(process.cwd(), share.path);
+      share.path = join(config.rootDir || process.cwd(), share.path);
     });
 
     return config;
